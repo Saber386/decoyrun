@@ -36,6 +36,31 @@ By default it works on a temporary copy of the current folder, so nothing is cha
 
 Exit codes: `0` nothing found, `1` findings, `2` decoyrun failed, `3` the command failed.
 
+## macOS via Lima
+
+From a trusted Git checkout, create a dedicated Debian VM with Lima 2.x.
+Plain mode disables host mounts and automatic port forwarding. Run setup once:
+
+```bash
+brew install lima
+limactl start --yes --plain --name=decoyrun template:debian-13
+limactl shell --workdir=/tmp decoyrun sudo apt-get update
+limactl shell --workdir=/tmp decoyrun sudo apt-get install -y bubblewrap strace procps python3 python3-pip nodejs npm
+```
+
+```bash
+./contrib/decoyrun-macos demo  # expect a finding and exit 1
+./contrib/decoyrun-macos --format json -- npm install left-pad > report.json
+limactl stop decoyrun
+# Later, resume with limactl start decoyrun
+```
+
+Each run sends the committed engine from HEAD and starts with an empty project.
+Use package names, not local paths. File options are unsupported. Redirect stdout
+to save reports. Results describe Linux package behaviour only. macOS-specific
+scripts will not be exercised. The guest still has network access.
+Use a fresh VM for untrusted workloads and keep secrets out of it.
+
 ## In GitHub Actions
 
 ```yaml

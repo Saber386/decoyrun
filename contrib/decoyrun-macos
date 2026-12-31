@@ -1,0 +1,30 @@
+#!/bin/bash
+# Use a dedicated, already running Lima guest. Never execute the target on macOS.
+set -eu
+command -v limactl >/dev/null || {
+    echo 'Install Lima with brew install lima and follow the README setup.' >&2
+    exit 2
+}
+for arg in "$@"; do
+    case "$arg" in
+        --) break ;;
+        --write|--ro|--ro=*|--output|--output=*|--keep-trace|--keep-trace=*)
+            echo "File options are unavailable on macOS. Redirect stdout to save a report." >&2
+            exit 2 ;;
+    esac
+done
+
+# Only send tracked engine code, never the caller's working tree or environment.
+root=$(cd "$(dirname "$0")/.." && pwd)
+archive=$(mktemp "${TMPDIR:-/tmp}/decoyrun.XXXXXXXX")
+trap 'rm -f "$archive"' EXIT
+git -C "$root" archive HEAD -- src/decoyrun > "$archive" || exit 2
+limactl shell --workdir=/tmp decoyrun bash -c '
+    set -eu
+    base=$(mktemp -d)
+    trap '\''rm -rf "$base"'\'' EXIT
+    tar -xf - -C "$base"
+    mkdir "$base/work"
+    cd "$base/work"
+    PYTHONPATH="$base/src" python3 -P -m decoyrun "$@"
+' decoyrun "$@" < "$archive"
