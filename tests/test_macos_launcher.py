@@ -29,8 +29,8 @@ def test_macos_launcher(tmp_path):
     lima.chmod(0o755)
     env = dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}")
     args = ["--format", "json", "--", "echo", "two words", "$(echo hello)", "--write"]
-    result = subprocess.run([launcher, *args], env=env, capture_output=True, text=True)
+    result = subprocess.run([launcher, *args], check=False, env=env, capture_output=True, text=True)
     assert result.returncode == 3, result.stderr
     assert json.loads(result.stdout) == args
     for option in ("--write", "--ro=/", "--output", "--keep-trace"):
-        assert subprocess.run([launcher, option, "demo"], env=env, capture_output=True).returncode == 2
+        assert subprocess.run([launcher, option, "demo"], check=False, env=env, capture_output=True).returncode == 2
